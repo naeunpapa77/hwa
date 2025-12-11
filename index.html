@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>실전 화폐 배우기 (완전판)</title>
+    <style>
+        /* 1. 기본 설정 */
+        :root {
+            --bg-color: #f4f6f9;
+            --primary-color: #4a90e2;
+            --correct-color: #2ecc71;
+            --wrong-color: #e74c3c;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 { color: var(--text-color); margin-bottom: 20px; text-shadow: 1px 1px 2px rgba(0,0,0,0.1); }
+
+        /* 2. 메뉴 버튼 */
+        .menu-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .menu-btn {
+            padding: 12px 20px;
+            font-size: 1.1rem;
+            border: 2px solid #ddd;
+            border-radius: 15px;
+            background-color: white;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+
+        .menu-btn:hover, .menu-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        /* 3. 게임 화면 */
+        #game-area {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 95%;
+            max-width: 650px;
+            min-height: 450px; /* 높이 약간 증가 */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .hidden { display: none !important; }
+
+        /* 4. 화폐 이미지 스타일 */
+        .money-img {
+            margin: 10px;
+            transition: transform 0.2s;
+            filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.2));
+            vertical-align: middle;
+        }
+        
+        /* 동전 크기 */
+        .size-10 { width: 50px; }
+        .size-50 { width: 60px; }
+        .size-100 { width: 70px; }
+        .size-500 { width: 85px; }
+        /* 지폐 크기 */
+        .size-bill { width: 220px; }
+
+        /* 클릭 가능한 화폐 (같은 돈 찾기 등) */
+        .clickable-money {
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 10px;
+            border: 2px solid transparent;
+            display: inline-block;
+        }
+        .clickable-money:hover {
+            background-color: #f0f8ff;
+            border-color: #bcdfff;
+            transform: scale(1.05);
+        }
+
+        /* 5. 선택지 버튼 */
+        .options-container {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 25px;
+            width: 100%;
+        }
+
+        .option-btn {
+            padding: 15px 25px;
+            font-size: 1.4rem;
+            cursor: pointer;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            color: #555;
+            min-width: 120px;
+            transition: 0.2s;
+        }
+        
+        .option-btn:hover {
+            background: #f9f9f9;
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        /* 6. 피드백 및 계산식 */
+        #feedback-area {
+            margin-top: 20px;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .msg-correct { color: var(--correct-color); font-size: 1.5rem; font-weight: bold; margin-bottom: 10px; }
+        .msg-wrong { color: var(--wrong-color); font-size: 1.5rem; font-weight: bold; }
+
+        .calc-box {
+            background-color: #fff3cd;
+            border: 2px solid #ffeeba;
+            color: #856404;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 1.3rem;
+            margin-top: 10px;
+            animation: popIn 0.3s ease-out;
+            width: 80%;
+            max-width: 400px;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .instruction {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            word-break: keep-all;
+        }
+
+        /* 7. 다음 문제 버튼 */
+        #next-btn {
+            margin-top: 15px;
+            padding: 12px 40px;
+            font-size: 1.2rem;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(74, 144, 226, 0.3);
+        }
+        #next-btn:hover { background: #357abd; }
+
+    </style>
+</head>
+<body>
+
+    <h1>🛒 실전 화폐 익히기</h1>
+
+    <div class="menu-container">
+        <button class="menu-btn" onclick="setStep(1)">1. 동전 배우기</button>
+        <button class="menu-btn" onclick="setStep(2)">2. 지폐 배우기</button>
+        <button class="menu-btn" onclick="setStep(3)">3. 숫자와 연결</button>
+        <button class="menu-btn" onclick="setStep(4)">4. 같은 돈 찾기</button>
+        <button class="menu-btn" onclick="setStep(5)">5. 물건 사기</button>
+    </div>
+
+    <div id="game-area">
+        <div id="intro-screen">
+            <h2 style="font-size:2rem;">환영합니다! 👋</h2>
+            <p style="font-size:1.2rem; color:#666;">
+                위의 버튼을 눌러 공부할 내용을 선택해주세요.<br>
+                실제 돈 모양으로 재미있게 배워봅시다.
+            </p>
+        </div>
+        
+        <div id="content-screen" class="hidden">
+            <div id="display-area"></div>
+            <div id="options-area" class="options-container"></div>
+            <div id="feedback-area"></div>
+            <button id="next-btn" class="hidden" onclick="nextQuestion()">다음 문제 ▶</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 화폐 그래픽 생성 함수 (SVG 코드 직접 생성) ---
+        function getMoneySVG(value) {
+            let svgContent = '';
+            let width = 0, height = 0;
+
+            if (value === 10) {
+                // 10원 (구리색)
+                width = 50; height = 50;
+                svgContent = `<circle cx="25" cy="25" r="24" fill="#d4af37" stroke="#b8860b" stroke-width="2"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" fill="white" font-size="20" font-weight="bold">10</text>`;
+            } else if (value === 50) {
+                // 50원 (은색)
+                width = 60; height = 60;
+                svgContent = `<circle cx="30" cy="30" r="29" fill="#ececec" stroke="#bbb" stroke-width="2"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" fill="#555" font-size="22" font-weight="bold">50</text>`;
+            } else if (value === 100) {
+                // 100원 (은색, 이순신)
+                width = 70; height = 70;
+                svgContent = `<circle cx="35" cy="35" r="34" fill="#e0e0e0" stroke="#aaa" stroke-width="2"/><circle cx="35" cy="35" r="25" fill="none" stroke="#ccc"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" fill="#333" font-size="26" font-weight="bold">100</text>`;
+            } else if (value === 500) {
+                // 500원 (은색, 학)
+                width = 85; height = 85;
+                svgContent = `<circle cx="42.5" cy="42.5" r="41" fill="#dedede" stroke="#999" stroke-width="2"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" fill="#333" font-size="30" font-weight="bold">500</text>`;
+            } else if (value === 1000) {
+                // 1000원 (파랑)
+                width = 200; height = 90;
+                svgContent = `<rect width="200" height="90" rx="5" fill="#e6e6fa" stroke="#6a5acd" stroke-width="3"/><circle cx="150" cy="45" r="30" fill="#dcdcdc" opacity="0.5"/><text x="15" y="55" fill="#483d8b" font-size="28" font-weight="bold">1000</text><text x="130" y="80" fill="#483d8b" font-size="10">BANK OF KOREA</text>`;
+            } else if (value === 5000) {
+                // 5000원 (주황)
+                width = 200; height = 90;
+                svgContent = `<rect width="200" height="90" rx="5" fill="#ffe4b5" stroke="#d2691e" stroke-width="3"/><circle cx="150" cy="45" r="30" fill="#deb887" opacity="0.5"/><text x="15" y="55" fill="#8b4500" font-size="28" font-weight="bold">5000</text><text x="130" y="80" fill="#8b4500" font-size="10">BANK OF KOREA</text>`;
+            } else if (value === 10000) {
+                // 10000원 (초록)
+                width = 210; height = 95;
+                svgContent = `<rect width="210" height="95" rx="5" fill="#e0fff0" stroke="#2e8b57" stroke-width="3"/><circle cx="160" cy="47" r="32" fill="#98fb98" opacity="0.5"/><text x="15" y="60" fill="#006400" font-size="30" font-weight="bold">10000</text><text x="140" y="85" fill="#006400" font-size="10">BANK OF KOREA</text>`;
+            } else if (value === 50000) {
+                // 50000원 (노랑)
+                width = 220; height = 100;
+                svgContent = `<rect width="220" height="100" rx="5" fill="#fffacd" stroke="#ffd700" stroke-width="3"/><circle cx="170" cy="50" r="35" fill="#f0e68c" opacity="0.5"/><text x="15" y="60" fill="#b8860b" font-size="32" font-weight="bold">50000</text><text x="150" y="90" fill="#b8860b" font-size="10">BANK OF KOREA</text>`;
+            }
+
+            const base64 = btoa(unescape(encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${svgContent}</svg>`)));
+            return `data:image/svg+xml;base64,${base64}`;
+        }
+
+        // --- 2. 데이터 정의 ---
+        const moneyData = [
+            { type: 'coin', value: 10, label: '10원', cssClass: 'size-10' },
+            { type: 'coin', value: 50, label: '50원', cssClass: 'size-50' },
+            { type: 'coin', value: 100, label: '100원', cssClass: 'size-100' },
+            { type: 'coin', value: 500, label: '500원', cssClass: 'size-500' },
+            { type: 'bill', value: 1000, label: '1,000원', cssClass: 'size-bill' },
+            { type: 'bill', value: 5000, label: '5,000원', cssClass: 'size-bill' },
+            { type: 'bill', value: 10000, label: '10,000원', cssClass: 'size-bill' },
+            { type: 'bill', value: 50000, label: '50,000원', cssClass: 'size-bill' }
+        ];
+
+        let currentStep = 0;
+        let currentQuizData = null; 
+
+        const displayArea = document.getElementById('display-area');
+        const optionsArea = document.getElementById('options-area');
+        const feedbackArea = document.getElementById('feedback-area');
+        const nextBtn = document.getElementById('next-btn');
+        const introScreen = document.getElementById('intro-screen');
+        const contentScreen = document.getElementById('content-screen');
+
+        // --- 3. 이미지 요소 생성 도우미 ---
+        function createMoneyImg(value, cssClass) {
+            const img = document.createElement('img');
+            img.src = getMoneySVG(value);
+            img.className = `money-img ${cssClass}`;
+            img.alt = value + '원';
+            return img;
+        }
+
+        // --- 4. 단계 설정 및 시작 ---
+        function setStep(step) {
+            currentStep = step;
+            document.querySelectorAll('.menu-btn').forEach((btn, idx) => {
+                if (idx + 1 === step) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+            introScreen.classList.add('hidden');
+            contentScreen.classList.remove('hidden');
+            nextQuestion();
+        }
+
+        // --- 5. 문제 출제 메인 함수 ---
+        function nextQuestion() {
+            displayArea.innerHTML = '';
+            optionsArea.innerHTML = '';
+            feedbackArea.innerHTML = '';
+            nextBtn.classList.add('hidden');
+            optionsArea.style.pointerEvents = 'auto'; 
+
+            if (currentStep === 1) setupIdentification('coin');
+            else if (currentStep === 2) setupIdentification('bill');
+            else if (currentStep === 3) setupNumberMatch();
+            else if (currentStep === 4) setupSameMoneyMatch();
+            else if (currentStep === 5) setupBuying();
+        }
+
+        // [단계 1, 2] 화폐 이름 맞추기
+        function setupIdentification(type) {
+            const filtered = moneyData.filter(m => m.type === type);
+            const item = filtered[Math.floor(Math.random() * filtered.length)];
+            currentQuizData = item;
+
+            const title = document.createElement('div');
+            title.className = 'instruction';
+            title.innerText = "이 돈은 얼마일까요?";
+            displayArea.appendChild(title);
+            displayArea.appendChild(createMoneyImg(item.value, item.cssClass));
+
+            const options = [...filtered].sort(() => 0.5 - Math.random());
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt.label;
+                btn.onclick = () => checkAnswer(opt.value, item.value);
+                optionsArea.appendChild(btn);
+            });
+        }
+
+        // [단계 3] 숫자 연결하기
+        function setupNumberMatch() {
+            const item = moneyData[Math.floor(Math.random() * moneyData.length)];
+            currentQuizData = item;
+
+            const title = document.createElement('div');
+            title.className = 'instruction';
+            title.innerHTML = "그림과 <b>같은 숫자</b>를 고르세요.";
+            displayArea.appendChild(title);
+            displayArea.appendChild(createMoneyImg(item.value, item.cssClass));
+
+            let answers = [item.value];
+            while(answers.length < 3) {
+                let r = moneyData[Math.floor(Math.random() * moneyData.length)].value;
+                if(!answers.includes(r)) answers.push(r);
+            }
+            answers.sort(() => 0.5 - Math.random());
+
+            answers.forEach(ans => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = ans.toLocaleString() + '원';
+                btn.onclick = () => checkAnswer(ans, item.value);
+                optionsArea.appendChild(btn);
+            });
+        }
+
+        // [단계 4] 같은 화폐 찾기
+        function setupSameMoneyMatch() {
+            const target = moneyData[Math.floor(Math.random() * moneyData.length)];
+            const title = document.createElement('div');
+            title.className = 'instruction';
+            title.innerHTML = "위와 <b>똑같은 돈</b>을 아래에서 찾으세요.";
+            displayArea.appendChild(createMoneyImg(target.value, target.cssClass));
+            displayArea.appendChild(title);
+
+            let options = [target];
+            while(options.length < 3) {
+                let r = moneyData[Math.floor(Math.random() * moneyData.length)];
+                if(r.value !== target.value) options.push(r);
+            }
+            options.sort(() => 0.5 - Math.random());
+
+            options.forEach(opt => {
+                const container = document.createElement('div');
+                container.className = 'clickable-money';
+                container.appendChild(createMoneyImg(opt.value, opt.cssClass));
+                container.onclick = () => checkAnswer(opt.value, target.value);
+                optionsArea.appendChild(container);
+            });
+        }
+
+        // [단계 5] 물건 사기 (계산식 포함)
+        function setupBuying() {
+            const scenarios = [
+                { price: 500, pay: 1000, change: 500, item: '🍦 아이스크림' },
+                { price: 800, pay: 1000, change: 200, item: '🍬 사탕' },
+                { price: 4000, pay: 5000, change: 1000, item: '📒 공책' },
+                { price: 9000, pay: 10000, change: 1000, item: '🧸 인형' },
+                { price: 200, pay: 500, change: 300, item: '✏️ 연필' },
+                { price: 45000, pay: 50000, change: 5000, item: '🎮 장난감' }
+            ];
+
+            const quiz = scenarios[Math.floor(Math.random() * scenarios.length)];
+            currentQuizData = quiz;
+
+            const title = document.createElement('div');
+            title.className = 'instruction';
+            title.innerHTML = `
+                <div style="font-size:2.5rem; margin-bottom:15px;">${quiz.item}</div>
+                <div>가격: <b>${quiz.price.toLocaleString()}원</b></div>
+                <div style="margin-top:10px;">낸 돈: <span style="display:inline-block; vertical-align:middle;">${getMoneyImgTagForValue(quiz.pay)}</span></div>
+                <hr style="border:1px dashed #ccc; width:80%; margin:20px auto;">
+                <div>받아야 할 <b>거스름돈</b>은?</div>
+            `;
+            displayArea.appendChild(title);
+
+            let options = [quiz.change];
+            options.push(quiz.change + 100); 
+            options.push(quiz.change > 100 ? quiz.change - 100 : quiz.change + 200);
+            options = [...new Set(options)].sort(() => 0.5 - Math.random());
+
+            options.forEach(val => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = val.toLocaleString() + '원';
+                btn.onclick = () => checkAnswer(val, quiz.change, 'calc');
+                optionsArea.appendChild(btn);
+            });
+        }
+
+        function getMoneyImgTagForValue(val) {
+            const m = moneyData.find(d => d.value === val);
+            if(m) {
+                const src = getMoneySVG(val);
+                const w = m.type === 'bill' ? 100 : 40;
+                return `<img src="${src}" style="width:${w}px; vertical-align:middle;">`;
+            }
+            return `<b>${val}원</b>`;
+        }
+
+        // --- 6. 정답 확인 및 피드백 ---
+        function checkAnswer(selected, correct, mode) {
+            optionsArea.style.pointerEvents = 'none'; 
+            
+            if (selected === correct) {
+                let msg = `<div class="msg-correct">⭕ 정답입니다! 참 잘했어요!</div>`;
+                if (mode === 'calc' && currentQuizData) {
+                    const q = currentQuizData;
+                    msg += `
+                        <div class="calc-box">
+                            💡 계산해 볼까요?<br>
+                            ${q.pay.toLocaleString()} - ${q.price.toLocaleString()} = <b>${q.change.toLocaleString()}</b>
+                        </div>
+                    `;
+                }
+                feedbackArea.innerHTML = msg;
+                nextBtn.classList.remove('hidden');
+            } else {
+                feedbackArea.innerHTML = `<div class="msg-wrong">❌ 다시 한번 생각해볼까요?</div>`;
+                setTimeout(() => {
+                    feedbackArea.innerHTML = '';
+                    optionsArea.style.pointerEvents = 'auto';
+                }, 1000);
+            }
+        }
+    </script>
+</body>
+</html>
